@@ -11,8 +11,6 @@
 
 # Art source files and local captures
 /assets/
-/public/models/
-/public/textures/
 /*.mp4
 /*.webm
 /*.mov
