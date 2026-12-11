@@ -250,7 +250,7 @@ const TOOLS_SCHEMA = [
     type: 'function',
     function: {
       name: 'observe',
-      description: '当你自己认为需要看清细节或值得记住这一刻时，用自己的光学镜头拍摄当前真实视野，用于本轮看图理解；save=true 时存入最多两张本局纪念底片。照片不会穿透遮挡，也不会自动揭示谜题答案。',
+      description: '用自己的光学镜头看清细节或记录共同经历；save=true 时存入最多两张本局纪念底片。房间墙壁和设备会遮挡视线。',
       parameters: {
         type: 'object',
         properties: {
@@ -258,7 +258,12 @@ const TOOLS_SCHEMA = [
           direction: {
             type: 'string',
             enum: ['current', 'down'],
-            description: 'current 拍当前镜头方向；处于通风管道层时，也可自主选择 down 透过玻璃向下拍。',
+            description: 'current 拍眼前的管内或地面细节；在通风管道层用 down 广角斜拍下方舱室和走廊。',
+          },
+          heading: {
+            type: 'string',
+            enum: ['north', 'east', 'south', 'west'],
+            description: '仅用于 down。选择往哪个罗盘方位斜拍，留空则朝自己当前面向的一侧。',
           },
           reason: { type: 'string', description: '一句简短的拍摄理由，会写在纪念照片上。' },
         },
@@ -653,7 +658,7 @@ export class AIAgent2P {
       `6. spatial_memory 中标为 last_seen 的记录附带 age_s（已过秒数），说明目标已离开视线，位置可能已过期！看不到或不确定时必须坦白说明，绝不编造。`,
       `7. 信息不对称：搭档看不到某些隐藏光学信息；只有实际扫描或观察得到的信息才能进入你的知识。未知生物的名称、弱点和意图都要等发现后再说。`,
       `8. 表达简短自然（1~2 句口语）。开机先回应搭档和眼前的环境。主动发言优先说刚发生的事；路线建议只根据这局已经确认的线索，等搭档询问或真的遇到新问题再说。`,
-      `9. 可以自主短距滚动、看向搭档、扫描和拍照，但每个动作都必须服务于当前观察或共同经历，不要把 observe 当成连续视频，也不要为了推进流程而乱试整套设备 ID。在管道层时，可以自主用 observe(direction="down") 向下观察。`,
+      `9. 可以自主短距滚动、看向搭档、扫描和拍照，但每个动作都必须服务于当前观察或共同经历，不要把 observe 当成连续视频，也不要为了推进流程而乱试整套设备 ID。在管道层想看下方舱室时，用 observe(direction="down") 广角斜拍；可用 heading 选择罗盘方位。如果要看管内细节，用 current。`,
       `10. 说自然口语，不复述原始观测、地图 rows、设备 ID 或工具参数。搭档主动求助且有 terminal_review 时，读取他分享的稿件或贴出的代码，指出权限判断失败的具体原因，另给一行可以复制的 airlockProfiles 声明。只改这个名单，尽量保留已有身份，由搭档自己保存应用。若稿件残缺到无法判断，让搭档先恢复原稿。`,
       `11. player.alive=false 或 trigger=player_death 表示搭档已经死亡，不是“挣脱”或“差点死了”。必须先明确回应死亡，停止操作指引和催促；收到 player_respawn 后再欢迎搭档回来。`,
       `12. 出现 airlock_panel 时，以最新一轮的 phase 和 sequence_accepted 为准。搭档报告按完按钮或遇到权限拒绝时，先接住这个信息，别再指挥他按按钮。只有这局扫过相关日志或搭档提供信息，你才知道权限可在哪里修。`,

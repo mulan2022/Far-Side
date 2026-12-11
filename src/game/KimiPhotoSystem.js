@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 
+const FORWARD_FOV = 68;
+const OVERHEAD_FOV = 84;
+const OVERHEAD_PITCH = THREE.MathUtils.degToRad(55);
+const OVERHEAD_HEADINGS = { north: Math.PI, east: Math.PI / 2, south: 0, west: -Math.PI / 2 };
+
 function formatPhotoTime(seconds) {
   const total = Math.max(0, Math.floor(seconds));
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
@@ -38,13 +43,14 @@ function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
 }
 
 export class KimiPhotoSystem {
-  constructor(renderer, scene, orb, { visionLayer = null, width = 768, height = 576 } = {}) {
+  constructor(renderer, scene, orb, { visionLayer = null, ventGroup = null, width = 768, height = 576 } = {}) {
     this.renderer = renderer;
     this.scene = scene;
     this.orb = orb;
+    this.ventGroup = ventGroup;
     this.width = width;
     this.height = height;
-    this.camera = new THREE.PerspectiveCamera(68, width / height, 0.035, 48);
+    this.camera = new THREE.PerspectiveCamera(FORWARD_FOV, width / height, 0.035, 48);
     if (Number.isInteger(visionLayer)) this.camera.layers.enable(visionLayer);
     this.target = new THREE.WebGLRenderTarget(width, height, {
       minFilter: THREE.LinearFilter,
@@ -62,47 +68,62 @@ export class KimiPhotoSystem {
     this._orientation = new THREE.Quaternion();
   }
 
-  capture({ simTime = 0, node = 'unknown', reason = '', save = true, finale = false, force = false, direction = 'current' } = {}) {
+  capture({ simTime = 0, node = 'unknown', reason = '', save = true, finale = false, force = false, direction = 'current', heading } = {}) {
     if (!force && simTime - this.lastCaptureAt < 1.2) {
       return { ok: false, reason: '光学镜头正在完成上一次曝光，请稍等约一秒' };
     }
-    if (direction === 'down' && this.orb.level !== 'vent') {
-      return { ok: false, reason: '只有处于通风管道层时才能从管底开口向下观察' };
+    const overhead = direction === 'down';
+    if (overhead && this.orb.level !== 'vent') {
+      return { ok: false, reason: '只有处于通风管道层时才能使用广角俯拍' };
     }
     if (direction !== 'current' && direction !== 'down') {
       return { ok: false, reason: `未知的观察方向：${direction}` };
+    }
+    if (overhead && heading != null && !Object.hasOwn(OVERHEAD_HEADINGS, heading)) {
+      return { ok: false, reason: '请选择北、东、南、西的有效方位（north / east / south / west）' };
     }
     this.lastCaptureAt = simTime;
 
     try {
       this.orb.root.updateWorldMatrix(true, true);
       const pivot = this.orb.bodyPivot || this.orb.root;
-      if (direction === 'down') {
-        this._origin.set(0, -this.orb.radius * 0.92, 0);
-        this._forward.set(0, -1, 0);
-        this.camera.up.set(0, 0, -1);
+      if (overhead) {
+        // Keep the camera under the orb, independently of how its shell rolls.
+        pivot.getWorldPosition(this._origin);
+        this._origin.y = Math.max(0.12, this._origin.y - this.orb.radius - 0.07);
+        const yaw = OVERHEAD_HEADINGS[heading] ?? this.orb.facingYaw;
+        const horizontal = Math.cos(OVERHEAD_PITCH);
+        this._forward.set(Math.sin(yaw) * horizontal, -Math.sin(OVERHEAD_PITCH), Math.cos(yaw) * horizontal);
       } else {
         this._origin.set(0, this.orb.radius * 0.12, this.orb.radius * 1.08);
         this._forward.set(0, 0, 1);
-        this.camera.up.set(0, 1, 0);
+        pivot.localToWorld(this._origin);
+        pivot.getWorldQuaternion(this._orientation);
+        this._forward.applyQuaternion(this._orientation).normalize();
       }
-      pivot.localToWorld(this._origin);
-      pivot.getWorldQuaternion(this._orientation);
-      if (direction !== 'down') this._forward.applyQuaternion(this._orientation).normalize();
+      const fov = overhead ? OVERHEAD_FOV : FORWARD_FOV;
+      if (this.camera.fov !== fov) {
+        this.camera.fov = fov;
+        this.camera.updateProjectionMatrix();
+      }
       this.camera.position.copy(this._origin);
       this._lookTarget.copy(this._origin).add(this._forward);
-      if (direction !== 'down') this._lookTarget.y += 0.12;
+      if (!overhead) this._lookTarget.y += 0.12;
       this.camera.lookAt(this._lookTarget);
       this.camera.updateMatrixWorld(true);
 
       const previousTarget = this.renderer.getRenderTarget();
+      const vent = overhead ? this.ventGroup : null;
+      const previousVentVisibility = vent?.visible;
       const pixels = new Uint8Array(this.width * this.height * 4);
       try {
+        if (vent) vent.visible = false;
         this.renderer.setRenderTarget(this.target);
         this.renderer.clear();
         this.renderer.render(this.scene, this.camera);
         this.renderer.readRenderTargetPixels(this.target, 0, 0, this.width, this.height, pixels);
       } finally {
+        if (vent) vent.visible = previousVentVisibility;
         this.renderer.setRenderTarget(previousTarget);
       }
 
@@ -142,6 +163,7 @@ export class KimiPhotoSystem {
         observed_at: simTime,
         node,
         direction,
+        ...(overhead && heading ? { heading } : {}),
         imageDataUrl: dataUrl,
         ...((save || finale) && !canKeep ? { note: '两张纪念底片已满，这张照片仅用于本轮观察' } : {}),
       };

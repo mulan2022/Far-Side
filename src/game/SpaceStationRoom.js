@@ -1394,6 +1394,7 @@ export class SpaceStationRoom {
   _buildOverheadVentSystem() {
     const ventGroup = new THREE.Group();
     ventGroup.name = 'OverheadVentSystem';
+    this.ventGroup = ventGroup;
     this.root.add(ventGroup);
 
     const shellMat = createDuctGlassMaterial();

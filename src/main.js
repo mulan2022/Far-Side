@@ -335,7 +335,10 @@ kimi.root.position.set(-10.25, 0, -0.68);
 kimi.canOccupyFloor = (x, z) => room.canOccupy(x, z, 0.22);
 kimi.setWander(false);
 kimi.powerOff();
-const kimiPhotos = new KimiPhotoSystem(renderer, scene, kimi, { visionLayer: KIMI_VISION_LAYER });
+const kimiPhotos = new KimiPhotoSystem(renderer, scene, kimi, {
+  visionLayer: KIMI_VISION_LAYER,
+  ventGroup: room.ventGroup,
+});
 scene.add(kimi.root);
 
 // --- 4. Core Game State ---
@@ -888,6 +891,7 @@ const aiAgent = new AIAgent2P({
       reason: options.reason,
       save: options.save !== false,
       direction: options.direction || 'current',
+      heading: options.heading,
     });
     if (result.ok) {
       const flash = document.getElementById('photo-flash');
