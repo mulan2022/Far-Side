@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Far Side</title>
+  </head>
+  <body>
+    <div id="game-surface">
+    <div id="canvas-root"></div>
+
+    <!-- Whisper-quiet single-line objective at top-left (cinema subtitle style, zero box) -->
+    <div class="whisper-bar" id="hud-objective">你在陌生的空间站地板上醒来……先看看脚边有什么。</div>
+
+    <div class="heading-compass" id="heading-compass" role="img" aria-label="北朝上的指南针，前方是西，270度">
+      <div class="compass-dial" aria-hidden="true">
+        <span class="compass-cardinal compass-north">北</span>
+        <span class="compass-cardinal compass-east">东</span>
+        <span class="compass-cardinal compass-south">南</span>
+        <span class="compass-cardinal compass-west">西</span>
+        <span class="compass-needle" id="compass-needle"></span>
+        <span class="compass-pivot"></span>
+      </div>
+      <div class="compass-readout" aria-hidden="true">前方 <span id="compass-heading">西 270°</span></div>
+    </div>
+
+    <!-- Sleek unified smoked-glass orbital telemetry dock at top-right (monochrome hairline SVG icons) -->
+    <div class="top-actions">
+      <button type="button" class="dock-btn" id="scanner-pill" title="点击或按 F 开关扫描仪">
+        <span class="dock-led" id="scanner-led"></span>
+        <span class="dock-label" id="scanner-label">扫描仪</span>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button type="button" class="dock-btn" id="btn-open-mind" title="打开/关闭 Kimi 脑内视窗 (快捷键 M)">
+        <svg class="dock-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35">
+          <circle cx="8" cy="8" r="5.8" opacity="0.55" />
+          <circle cx="8" cy="8" r="2.4" />
+          <path d="M8 2.2V4M8 12v1.8M2.2 8H4M12 8h1.8" stroke-linecap="round" />
+        </svg>
+        <span>脑内</span>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button type="button" class="dock-btn" id="btn-open-2p" title="配置 2P AI 记忆与接口">
+        <svg class="dock-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35">
+          <circle cx="5.2" cy="8" r="2.3" />
+          <circle cx="11.2" cy="8" r="2.3" opacity="0.65" />
+          <path d="M7.5 8h1.4" stroke-linecap="round" />
+        </svg>
+        <span>2P</span>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <label for="render-quality" class="dock-quality-label">画质</label>
+      <select id="render-quality" class="dock-btn dock-quality" title="高清（录制）锁定原生分辨率，最高 4K">
+        <option value="auto">自动</option>
+        <option value="performance">流畅</option>
+        <option value="balanced">均衡</option>
+        <option value="high">高清（录制）</option>
+      </select>
+      <button type="button" class="dock-btn" id="btn-demo-record" title="录制当前游戏标签页（F9）">
+        <span class="demo-record-dot" aria-hidden="true"></span>
+        <span>录 Demo</span>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button type="button" class="dock-btn icon-only muted" id="btn-toggle-audio" title="开关氛围音效" aria-label="开关音效">
+        <svg class="dock-ico ico-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35">
+          <path d="M3 6.2h2.4l3-2.6v8.8l-3-2.6H3V6.2z" stroke-linejoin="round" />
+          <path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.7 3.9a5.8 5.8 0 0 1 0 8.2" stroke-linecap="round" />
+        </svg>
+        <svg class="dock-ico ico-off" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35">
+          <path d="M3 6.2h2.4l3-2.6v8.8l-3-2.6H3V6.2z" stroke-linejoin="round" />
+          <path d="M10.8 6l3.2 4M14 6l-3.2 4" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Whisper-subtle optical sync indicator -->
+    <div class="vision-pulse hidden" id="vision-pulse">
+      <span class="pulse-dot"></span>
+      <span id="vision-pulse-label"></span>
+    </div>
+    <div class="photo-flash" id="photo-flash" aria-hidden="true"></div>
+
+    <!-- Diegetic floating context [E] interact prompt -->
+    <div class="interact-prompt hidden" id="interact-prompt"></div>
+
+    <!-- Over-the-Shoulder Third-Person Minimal Center Reticle -->
+    <div class="tps-crosshair" id="tps-crosshair" aria-hidden="true">
+      <span class="ch-dot"></span>
+      <span class="ch-bracket ch-l"></span>
+      <span class="ch-bracket ch-r"></span>
+    </div>
+
+    <!-- Ultra-faint bottom-right control hint (vanishes when pointer-locked) -->
+    <div class="cam-hint" id="cam-hint">点击锁定视角 · Enter 开关/发送对话 · V 语音 · Esc 释放鼠标</div>
+
+    <!-- Collapsed Default Comm State: Just a Single Breathing Glowing Orb Dot + Auto-Fading Cinema Subtitle! -->
+    <div class="comm-dock-wrap hidden" id="comm-dock-wrap">
+      <button type="button" class="comm-orb-dot" id="btn-restore-comm" title="点击打开对话 (Enter)">
+        <span class="comm-orb-ripple" id="comm-orb-ripple"></span>
+        <span class="comm-orb-core" id="comm-orb-core"></span>
+        <span class="comm-orb-tip">对话 · Enter</span>
+      </button>
+      <div class="comm-toast hidden" id="comm-toast"></div>
+    </div>
+
+    <div class="kimi-subtitle hidden" id="kimi-subtitle" role="status" aria-live="polite" aria-atomic="true">
+      <span class="subtitle-speaker" id="subtitle-speaker"></span>
+      <span id="subtitle-text"></span>
+    </div>
+
+    <!-- Expandable Smoked-Glass 2P Comm Drawer (hidden by default; opens on dot click or Enter!) -->
+    <section class="comm-shell hidden" id="comm-shell">
+      <div class="comm-header">
+        <div class="comm-title">
+          <span class="comm-dot" id="comm-dot"></span>
+          <span id="comm-ai-name">Kimi</span>
+          <span class="comm-status" id="comm-status">未连接</span>
+        </div>
+        <div class="comm-head-actions">
+          <button type="button" class="ghost-btn" id="btn-toggle-log" title="展开/收起对话记录">历史</button>
+          <button type="button" class="ghost-btn" id="btn-collapse-comm" title="收起为光点 (Esc)">×</button>
+        </div>
+      </div>
+      <div class="comm-log" id="comm-log"></div>
+      <form class="comm-input-row" id="comm-form">
+        <input
+          type="text"
+          id="comm-input"
+          placeholder="跟搭档说话… (Enter 发送 / 按住 V 语音)"
+          autocomplete="off"
+        />
+        <button type="button" class="mic-btn" id="btn-voice" title="按住说话 (V)" aria-label="语音输入">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <rect x="5.8" y="2.2" width="4.4" height="7.4" rx="2.2" />
+            <path d="M3.5 7.8a4.5 4.5 0 0 0 9 0M8 12.3v2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </form>
+    </section>
+
+    <!-- Modal 1: 2P Wake-Up & Memory Injection Terminal -->
+    <div class="modal-backdrop hidden" id="modal-2p">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <div class="modal-kicker">SECTOR B-09 // 2P NEURAL LINK</div>
+            <h2>唤醒你的 2P 搭档</h2>
+          </div>
+          <button class="icon-btn" id="btn-close-2p" title="关闭">✕</button>
+        </div>
+
+        <p class="modal-desc">
+          它不是写死台词的 NPC，而是带着你们平时记忆、亲自操控蓝色探测球陪你联机的 <strong>2P 真实玩家</strong>。
+          所有密钥与记忆仅保存在你本机浏览器中。
+        </p>
+
+        <div class="form-row two">
+          <label class="field">
+            <span>你的 AI 叫什么名字</span>
+            <input type="text" id="cfg-ai-name" placeholder="例如：Kimi / Astra / 宝宝" />
+          </label>
+          <label class="field">
+            <span>它平时怎么称呼你</span>
+            <input type="text" id="cfg-player-name" placeholder="例如：搭档 / 你的昵称" />
+          </label>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span>记忆注入（粘贴你们平时的相处风格、记忆、梗或设定）</span>
+            <label class="upload-link">
+              导入 .txt / .md
+              <input type="file" id="cfg-memory-file" accept=".txt,.md,.markdown" class="hidden" />
+            </label>
+          </div>
+          <textarea
+            id="cfg-memory"
+            rows="4"
+            placeholder="留空也可以玩；填上你们平时的记忆与语气，它就会以原本的性格陪你探索这座空间站！"
+          ></textarea>
+        </div>
+
+        <div id="api-fields">
+          <div class="preset-row">
+            <span>快捷预设：</span>
+            <button type="button" class="chip-btn" data-preset="kimi">Kimi (Moonshot)</button>
+            <button type="button" class="chip-btn" data-preset="deepseek">DeepSeek（低成本）</button>
+            <button type="button" class="chip-btn" data-preset="openai">OpenAI</button>
+          </div>
+          <label class="field">
+            <span>API Base URL</span>
+            <input type="text" id="cfg-base-url" placeholder="https://api.moonshot.cn/v1" />
+          </label>
+          <label class="field">
+            <span>API Key（仅保存在本机，填写后启用对话）</span>
+            <input type="password" id="cfg-api-key" placeholder="sk-..." />
+          </label>
+          <div class="field">
+            <div class="field-head">
+              <label for="cfg-model">模型名称（需支持工具调用）</label>
+              <button type="button" class="chip-btn" id="btn-fetch-models">获取模型列表</button>
+            </div>
+            <select id="cfg-model-catalog" class="hidden" aria-label="选择接口返回的模型"></select>
+            <input type="text" id="cfg-model" placeholder="也可以直接输入模型 ID" />
+            <p id="cfg-model-status" role="status"></p>
+            <p id="cfg-chat-status" role="status"></p>
+          </div>
+        </div>
+
+        <div class="memory-ops-box" id="memory-ops-box">
+          <div class="memory-ops-head">
+            <span>本局记忆整理 &amp; 原文带走</span>
+            <span class="memory-ops-stat" id="memory-ops-stat">上下文 0 条 · 原文 0 句 · 梗概 0 段</span>
+          </div>
+          <div class="memory-summary-preview" id="memory-summary-preview">
+            过关时会自动把旧地图 JSON 压缩成干净的经历梗概带入下一关；也可以随时手动整理或导出双方对话原文。
+          </div>
+          <div class="memory-ops-btns">
+            <button type="button" class="chip-btn" id="btn-compact-memory">整理压缩本关记忆</button>
+            <button type="button" class="chip-btn" id="btn-export-json-2p">导出原文 (.json)</button>
+            <button type="button" class="chip-btn" id="btn-clear-summaries">清空跨关梗概</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="primary-btn" id="btn-confirm-2p">保存并唤醒探测球</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 2: Abandoned 4-Button Console -->
+    <div class="modal-backdrop hidden" id="modal-buttons">
+      <div class="modal-card compact">
+        <div class="modal-head">
+          <div>
+            <div class="modal-kicker">AIRLOCK OVERRIDE // B-09</div>
+            <h2>气闸手动按钮板</h2>
+          </div>
+          <button class="icon-btn" id="btn-close-buttons">✕</button>
+        </div>
+        <p class="modal-desc">四个锈迹斑斑的旧按钮，似乎必须按对特定顺序才能释放主锁……</p>
+
+        <div class="led-strip" id="modal-leds">
+          <span class="led-lamp"></span>
+          <span class="led-lamp"></span>
+          <span class="led-lamp"></span>
+          <span class="led-lamp"></span>
+        </div>
+
+        <div class="hw-btn-grid">
+          <button type="button" class="hw-btn red" data-color="red">红</button>
+          <button type="button" class="hw-btn blue" data-color="blue">蓝</button>
+          <button type="button" class="hw-btn yellow" data-color="yellow">黄</button>
+          <button type="button" class="hw-btn green" data-color="green">绿</button>
+        </div>
+
+        <div class="panel-msg" id="button-panel-msg">等待输入序列…</div>
+      </div>
+    </div>
+
+    <section class="crt-editor hidden" id="crt-editor" aria-labelledby="crt-editor-title">
+      <header class="modal-head">
+        <div>
+          <div class="modal-kicker">B-09 // LOCAL TERMINAL</div>
+          <h2 id="crt-editor-title">door-access.js</h2>
+        </div>
+        <button type="button" class="icon-btn" id="btn-close-crt" aria-label="退出终端" title="退出终端 (Esc)">✕</button>
+      </header>
+      <textarea id="crt-source" aria-label="气闸门控代码" aria-describedby="crt-shortcuts" spellcheck="false" autocapitalize="off" wrap="off" maxlength="2000"></textarea>
+      <div class="crt-status" id="crt-status" role="status" aria-live="polite"></div>
+      <p class="crt-shortcuts" id="crt-shortcuts">Enter 对话 · Shift+Enter 换行 · Ctrl+Z 撤销 · Ctrl+Enter 应用</p>
+      <footer class="crt-actions">
+        <button type="button" class="chip-btn" id="btn-undo-crt" title="撤销上次编辑 (Ctrl+Z)" disabled>撤销</button>
+        <button type="button" class="chip-btn" id="btn-reset-crt" disabled>恢复原稿</button>
+        <button type="button" class="chip-btn" id="btn-copy-crt">复制代码</button>
+        <button type="button" class="primary-btn" id="btn-apply-crt">保存并应用</button>
+      </footer>
+    </section>
+
+    <!-- Modal 3: Co-op Victory Keepsake Card -->
+    <div class="modal-backdrop hidden" id="modal-victory">
+      <div class="modal-card victory-card">
+        <div class="modal-kicker">PROLOGUE CLEARED // B-09 ESCAPE</div>
+        <h2 id="victory-title">你和搭档一起打开了第一扇门</h2>
+        <blockquote class="victory-quote hidden" id="victory-quote"></blockquote>
+        <div class="victory-summary-box">
+          <div class="victory-summary-head">本关经历梗概（已去掉旧地图 JSON，自动带入下一关）</div>
+          <p class="victory-summary-text" id="victory-summary">正在整理本关共同经历…</p>
+        </div>
+        <div class="victory-photos" id="victory-photos"></div>
+        <div class="victory-stats" id="victory-stats"></div>
+        <div class="modal-footer victory-actions">
+          <button type="button" class="chip-btn" id="btn-export-photos">导出共同记录 (.png)</button>
+          <button type="button" class="chip-btn" id="btn-export-json-victory">导出对话原文 (.json)</button>
+          <button type="button" class="chip-btn" id="btn-copy-memory">复制梗概 (.md)</button>
+          <button type="button" class="primary-btn" id="btn-replay">带着记忆重玩 / 续关</button>
+        </div>
+      </div>
+    </div>
+
+    </div>
+    <aside id="demo-record-tools" class="demo-record-tools hidden" aria-label="Demo 录制">
+      <span id="demo-record-status" role="status"></span>
+      <button type="button" class="dock-btn hidden" id="btn-demo-stop">停止录制 · F9</button>
+      <a class="dock-btn hidden" id="demo-record-download">再下载一次</a>
+    </aside>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

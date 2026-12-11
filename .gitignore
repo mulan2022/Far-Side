@@ -1,0 +1,21 @@
+/node_modules/
+/dist/
+/.vite/
+/.vscode/
+
+.env
+.env.*
+!.env.example
+*.local
+*.log
+
+# Art source files and local captures
+/assets/
+/public/models/
+/public/textures/
+/*.mp4
+/*.webm
+/*.mov
+/*.blend1
+/blindspot-memory-*.json
+/blindspot-memory-*.md

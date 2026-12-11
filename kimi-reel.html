@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kimi 10s 演示短片录制棚</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #f2f5f8;
+        color: #1f2e3d;
+        font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        user-select: none;
+      }
+      body.theme-dark {
+        background: #081018;
+        color: #dce8f2;
+      }
+      .stage-wrap {
+        position: relative;
+        width: min(94vw, 1180px);
+        aspect-ratio: 16 / 9;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(24, 42, 62, 0.14), 0 0 0 1px rgba(40, 68, 95, 0.1);
+        background: #ffffff;
+      }
+      body.theme-dark .stage-wrap {
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(135, 178, 210, 0.16);
+        background: #0b141d;
+      }
+      .stage-wrap.square {
+        width: min(82vh, 760px);
+        aspect-ratio: 1 / 1;
+      }
+      #reel-canvas-host {
+        width: 100%;
+        height: 100%;
+      }
+      #reel-canvas-host canvas {
+        width: 100% !important;
+        height: 100% !important;
+        display: block;
+      }
+      .controls {
+        margin-top: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+        background: rgba(12, 20, 29, 0.86);
+        border: 1px solid rgba(145, 185, 214, 0.18);
+        border-radius: 999px;
+        padding: 8px 16px;
+        backdrop-filter: blur(10px);
+      }
+      .btn {
+        appearance: none;
+        border: 1px solid rgba(145, 185, 214, 0.22);
+        background: rgba(255, 255, 255, 0.05);
+        color: #d6e6f5;
+        font-size: 12.5px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+      .btn:hover:not(:disabled) {
+        background: rgba(110, 185, 224, 0.16);
+        border-color: rgba(130, 210, 248, 0.52);
+        color: #ffffff;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .btn.record {
+        background: linear-gradient(135deg, #3c7d9e, #2b5978);
+        border-color: rgba(135, 215, 250, 0.48);
+        color: #fff;
+        font-weight: 600;
+      }
+      .btn.record.recording {
+        background: linear-gradient(135deg, #a8323c, #7e222a);
+        border-color: rgba(255, 130, 140, 0.65);
+      }
+      .progress-track {
+        width: 130px;
+        height: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .progress-fill {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #6bb9db, #f0c078);
+        transition: width 0.05s linear;
+      }
+      .time-label {
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        color: #93abc0;
+        min-width: 72px;
+        text-align: center;
+      }
+      .status-text {
+        margin-top: 8px;
+        font-size: 12px;
+        color: #829cb2;
+        min-height: 18px;
+      }
+      select.btn {
+        padding-right: 10px;
+      }
+      select.btn option {
+        background: #0d1722;
+        color: #e6f2fc;
+      }
+      /* Clean frameless mode for automated capture */
+      body.autoshoot .controls,
+      body.autoshoot .status-text {
+        display: none;
+      }
+      body.autoshoot .stage-wrap {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage-wrap" id="stage-wrap">
+      <div id="reel-canvas-host"></div>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="btn" id="btn-replay">↺ 重播</button>
+      <button type="button" class="btn record" id="btn-record">● 录制 10 秒视频</button>
+      <select class="btn" id="sel-bg" title="背景主题">
+        <option value="dark" selected>暗黑空间站背景</option>
+        <option value="white">纯白棚拍背景</option>
+      </select>
+      <select class="btn" id="sel-format" title="输出画面尺寸">
+        <option value="720p">1280×720 (16:9 清晰)</option>
+        <option value="1080p" selected>1920×1080 (16:9 高清)</option>
+        <option value="square">1080×1080 (1:1 方形)</option>
+      </select>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <span class="time-label" id="time-label">0.0 / 10.0s</span>
+    </div>
+    <div class="status-text" id="status-text">正在循环预览 10 秒纯画面短片 · 点击「录制 10 秒视频」可一键导出无 UI 视频文件</div>
+
+    <script type="module" src="/src/kimi-reel.js"></script>
+  </body>
+</html>
